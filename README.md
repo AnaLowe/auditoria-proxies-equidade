@@ -2,10 +2,10 @@
 
 ## Estrutura
 
-- `notebooks/`: `01_dados.ipynb`, que prepara os dados e gera o split
-- `data/`: `treino.csv`, `validacao.csv` e `teste.csv`, o split final
-- `docs/`: `ficha_dataset.md`, a ficha do dataset com os números de referência
-- `figures/`: `fig_classes.png` e `fig_sexo.png`
+- `notebooks/`: `01_dados.ipynb`, que prepara os dados e gera o split; `02_auditoria_proxies.ipynb`, que descobre os proxies
+- `data/`: `treino.csv`, `validacao.csv` e `teste.csv`, o split final; `proxies.json`, as colunas dos cenários B e C
+- `docs/`: `ficha_dataset.md`, a ficha do dataset com os números de referência; `auditoria_proxies.md`, o resultado da auditoria
+- `figures/`: `fig_classes.png`, `fig_sexo.png`, `fig_shap_sexo.png`, `fig_shap_raca.png` e `fig_curva_proxies.png`
 
 ## Dataset
 
@@ -30,11 +30,22 @@
 - Todos leem os CSVs de `data/`. Não refaça o split.
 - A coluna `id` nunca entra no modelo.
 - `sex` e `race` entram no treino só no cenário A.
+- As colunas de X dos cenários B e C estão em `data/proxies.json` (`X_cenario_B` e `X_cenario_C`).
+
+## Proxies (cenário C)
+
+- Proxies: `relationship`, `marital-status`, `occupation` e `native-country`
+- X do cenário C: `age`, `workclass`, `education-num`, `capital-gain`, `capital-loss` e `hours-per-week`
+- Critério: uma variável vira proxy quando tirá-la derruba em pelo menos 2 p.p. o AUC de um modelo auxiliar que prevê o sexo ou a raça
+- Detalhes e números em [`docs/auditoria_proxies.md`](docs/auditoria_proxies.md)
 
 ## Como rodar o notebook
 
 No Colab, use "Executar tudo". O notebook salva os arquivos na pasta da sessão e
 baixa `01_dados.zip`. Ele não grava direto em `data/`, `docs/` ou
 `figures/`.
+
+O `02_auditoria_proxies.ipynb` lê `treino.csv` e `validacao.csv`. No Colab, ele pede
+o envio desses dois arquivos e baixa `02_auditoria.zip`.
 
 Os números do dataset e do split estão em [`docs/ficha_dataset.md`](docs/ficha_dataset.md).
