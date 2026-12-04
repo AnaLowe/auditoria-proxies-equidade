@@ -42,6 +42,21 @@ X do cenário C: age, workclass, education-num, capital-gain, capital-loss, hour
 ## Prévia do custo para prever renda (LightGBM, não é o resultado oficial)
 - AUC B: 0.9325; AUC C: 0.8844; diferença 4.8 p.p.
 
+## Valor informacional (Hellman, SEP seção 5.3)
+P é proxy de T, por esse critério, se P prevê a renda só por causa da correlação com T.
+
+| proxy          | atributo   |   AUC renda só com P |   AUC renda só com o atributo | ganho de P sobre o atributo (p.p.)   |   AUC de P dentro do grupo 0 |   AUC de P dentro do grupo 1 |
+|:---------------|:-----------|---------------------:|------------------------------:|:-------------------------------------|-----------------------------:|-----------------------------:|
+| relationship   | mulher     |                0.775 |                         0.618 | 16.1 [14.9; 17.4]                    |                        0.714 |                        0.803 |
+| marital-status | mulher     |                0.763 |                         0.618 | 14.9 [14.1; 16.0]                    |                        0.708 |                        0.77  |
+| occupation     | mulher     |                0.733 |                         0.618 | 15.3 [14.2; 16.6]                    |                        0.734 |                        0.731 |
+| native-country | nao_branca |                0.529 |                         0.534 | 2.9 [2.2; 3.6]                       |                        0.525 |                        0.586 |
+
+- Grupo 0 = homens (ou brancos); grupo 1 = mulheres (ou não-brancos). AUC dentro do grupo perto de 0,5 indicaria proxy puro.
+- Custo de tirar os 4 proxies com sexo e raça no modelo: 3.5 [3.0; 4.0] p.p.; sem eles (B -> C): 4.8 [4.3; 5.3] p.p.
+- 72% do custo é informação própria dos proxies; 28% é o que o sexo e a raça repõem
+- IC 95% por bootstrap na validação (200 reamostragens)
+
 ## Limitações
 - SHAP mostra associação, não causa
 - Mesmo sem os proxies o X ainda revela parte do sexo e da raça (as variáveis diretas carregam informação)
