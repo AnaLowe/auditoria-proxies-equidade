@@ -1,0 +1,33 @@
+{
+  "proxies": [
+    "relationship",
+    "marital-status",
+    "occupation",
+    "native-country"
+  ],
+  "X_cenario_B": [
+    "age",
+    "workclass",
+    "education-num",
+    "marital-status",
+    "occupation",
+    "relationship",
+    "capital-gain",
+    "capital-loss",
+    "hours-per-week",
+    "native-country"
+  ],
+  "X_cenario_C": [
+    "age",
+    "workclass",
+    "education-num",
+    "capital-gain",
+    "capital-loss",
+    "hours-per-week"
+  ],
+  "criterio": "remoção passo a passo entre ['relationship', 'marital-status', 'occupation', 'education-num', 'workclass', 'native-country']; entra se a saída derruba o AUC do modelo auxiliar (sexo ou raça) em >= 2 p.p.",
+  "auc_auxiliar_B": {
+    "sexo": 0.929,
+    "raca": 0.767
+  }
+}
