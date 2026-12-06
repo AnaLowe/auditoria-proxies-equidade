@@ -2,10 +2,10 @@
 
 ## Estrutura
 
-- `notebooks/`: `01_dados.ipynb`, que prepara os dados e gera o split; `02_auditoria_proxies.ipynb`, que descobre os proxies
+- `notebooks/`: `01_dados.ipynb`, que prepara os dados e gera o split; `02_auditoria_proxies.ipynb`, que descobre os proxies; `04_shap_mlp.ipynb`, o SHAP da MLP nos cenários A–D
 - `data/`: `treino.csv`, `validacao.csv` e `teste.csv`, o split final; `proxies.json`, as colunas dos cenários B e C
-- `docs/`: `ficha_dataset.md`, a ficha do dataset com os números de referência; `auditoria_proxies.md`, o resultado da auditoria
-- `figures/`: `fig_classes.png`, `fig_sexo.png`, `fig_shap_sexo.png`, `fig_shap_raca.png`, `fig_curva_proxies.png` e `fig_valor_informacional.png`
+- `docs/`: `ficha_dataset.md`, a ficha do dataset com os números de referência; `auditoria_proxies.md`, o resultado da auditoria; `shap_mlp.md`, o SHAP da MLP
+- `figures/`: `fig_classes.png`, `fig_sexo.png`, `fig_shap_sexo.png`, `fig_shap_raca.png`, `fig_curva_proxies.png` , `fig_valor_informacional.png` e `fig_shap_mlp.png`
 
 ## Dataset
 
