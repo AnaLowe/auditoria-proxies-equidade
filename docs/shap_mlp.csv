@@ -1,0 +1,13 @@
+variavel,A,B,C,D
+marital-status,20.0,21.1,,21.1
+education-num,14.5,15.7,26.7,15.7
+age,12.3,12.3,27.8,12.3
+capital-gain,12.3,12.6,19.0,12.6
+occupation,10.9,10.9,,10.9
+relationship,9.1,10.8,,10.8
+hours-per-week,7.9,8.0,16.5,8.0
+sex,4.1,,,
+workclass,3.3,4.0,5.8,4.0
+capital-loss,3.0,2.9,4.2,2.9
+native-country,1.5,1.7,,1.7
+race,1.0,,,
