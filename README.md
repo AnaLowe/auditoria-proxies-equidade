@@ -1,52 +1,282 @@
 # Auditoria de Proxies e Equidade em Redes Neurais
 
-## Estrutura
+> **Pergunta:** tirar sexo e raça dos dados torna um modelo justo?
 
-- `notebooks/`: `01_dados.ipynb`, que prepara os dados e gera o split; `02_auditoria_proxies.ipynb`, que descobre os proxies; `04_shap_mlp.ipynb`, o SHAP da MLP nos cenários A–D e o valor informacional com a MLP
-- `data/`: `treino.csv`, `validacao.csv` e `teste.csv`, o split final; `proxies.json`, as colunas dos cenários B e C
-- `docs/`: `ficha_dataset.md`, a ficha do dataset com os números de referência; `auditoria_proxies.md`, o resultado da auditoria; `shap_mlp.md`, o SHAP da MLP
-- `figures/`: `fig_classes.png`, `fig_sexo.png`, `fig_shap_sexo.png`, `fig_shap_raca.png`, `fig_curva_proxies.png` , `fig_valor_informacional.png` e `fig_shap_mlp.png`
+Treinamos uma rede neural (MLP) para prever se uma pessoa ganha mais de 50 mil dólares por ano. Depois comparamos o que acontece com a equidade entre grupos quando escondemos do modelo o sexo, a raça e as variáveis que carregam essa mesma informação (os **proxies**).
 
-## Dataset
+**Grupo:** Ana · Jamily · Bruno · Gustavo · Júlia  
+**Apresentação:** 10/12/2026 (ensaio em 9/12)
 
-- Adult Income (censo dos EUA de 1994, via `fairlearn.datasets.fetch_adult`), com 48842 linhas
-- Y: renda > 50 mil dólares por ano (coluna `y`); 23.9% de positivos
-- Atributos protegidos: `sex` e `race`
+---
 
-## Decisões
+## Sumário
 
-- `fnlwgt` e `education` foram removidas
-- `workclass` foi mantida
-- Valores ausentes viraram a categoria `"desconhecido"`
-- Linhas repetidas foram mantidas
+1. [O que queremos mostrar](#1-o-que-queremos-mostrar)
+2. [Hipóteses](#2-hipóteses)
+3. [Os quatro cenários](#3-os-quatro-cenários)
+4. [Como o trabalho se encaixa](#4-como-o-trabalho-se-encaixa)
+5. [Estrutura do repositório](#5-estrutura-do-repositório)
+6. [Dados](#6-dados)
+7. [Resultados até agora](#7-resultados-até-agora)
+8. [Divisão da apresentação](#8-divisão-da-apresentação)
+9. [Regras para todos](#9-regras-para-todos)
+10. [Como rodar](#10-como-rodar)
+11. [Referências](#11-referências)
 
-## Split
+---
 
-- 60/20/20, estratificado por `y` e `sex`, seed 42
-- Treino: 29305 linhas; validação: 9768; teste: 9769
+## 1. O que queremos mostrar
 
-## Como usar
+Uma prática comum é tirar as colunas `sex` e `race` e chamar o modelo de justo. Isso se chama *fairness through unawareness*. O problema é que outras variáveis carregam a mesma informação: `relationship = Husband` já diz que a pessoa é homem.
 
-- Todos leem os CSVs de `data/`. Não refaça o split.
+| | |
+|---|---|
+| **X** | variáveis do censo: idade, escolaridade, ocupação, horas trabalhadas... |
+| **Y** | renda acima de 50 mil dólares por ano |
+| **A** (atributos protegidos) | sexo e raça |
+| **Modelo principal** | MLP (64 → 32 neurônios, ReLU, L2 e parada antecipada), 3 seeds |
+| **Comparação** | Regressão Logística e LightGBM |
+| **Foco** | medir bem: AUC, ΔTPR, ΔFPR e ΔPPV entre grupos, sempre com IC 95% |
+
+---
+
+## 2. Hipóteses
+
+| | Hipótese | Como testar |
+|---|---|---|
+| **H1** | Sem sexo e raça (B), o ΔTPR cai menos de 20% em relação a A | ΔTPR de A contra o de B |
+| **H2** | Sem os proxies (C), o ΔTPR cai 50% ou mais, com custo de até 2 p.p. de AUC | ΔTPR e AUC de C contra os de B |
+| **H3** | Com limiar por grupo (D), ΔTPR ≈ 0, mas o ΔPPV ou o ΔFPR sobe 0,05 ou mais | ΔTPR, ΔPPV e ΔFPR de D contra os de B |
+
+A H3 vem do teorema da impossibilidade (Chouldechova; Kleinberg et al.). Quando as taxas-base são diferentes (30,4% dos homens e 10,9% das mulheres têm renda alta), igualar o TPR faz o ΔPPV ou o ΔFPR crescer.
+
+---
+
+## 3. Os quatro cenários
+
+```mermaid
+flowchart LR
+    A["<b>A</b><br/>todas as variáveis<br/>(com sexo e raça)"]
+    B["<b>B</b><br/>sem sexo e raça"]
+    C["<b>C</b><br/>B sem os 4 proxies"]
+    D["<b>D</b><br/>score do B +<br/>limiar por grupo"]
+    A -- "tira sex, race" --> B
+    B -- "tira relationship, marital-status,<br/>occupation, native-country" --> C
+    B -- "ajusta o limiar<br/>na validação" --> D
+```
+
+| Cenário | Variáveis | Nº |
+|---|---|---|
+| **A** | todas, incluindo `sex` e `race` | 12 |
+| **B** | `age`, `workclass`, `education-num`, `marital-status`, `occupation`, `relationship`, `capital-gain`, `capital-loss`, `hours-per-week`, `native-country` | 10 |
+| **C** | `age`, `workclass`, `education-num`, `capital-gain`, `capital-loss`, `hours-per-week` | 6 |
+| **D** | as mesmas do B; muda só o limiar de decisão de cada grupo, que usa o sexo na hora da predição | 10 |
+
+As listas oficiais estão em [`data/proxies.json`](data/proxies.json) (`X_cenario_B` e `X_cenario_C`).
+
+---
+
+## 4. Como o trabalho se encaixa
+
+```mermaid
+flowchart TD
+    D1["<b>01 · Dados</b><br/>Ana<br/>split 60/20/20"]
+    D2["<b>02 · Auditoria de proxies</b><br/>Jamily<br/>lista do cenário C"]
+    D3["<b>03 · MLP nos cenários A–C</b><br/>Bruno"]
+    D3b["<b>Modelos de referência</b><br/>Ana<br/>Reg. Logística e LightGBM"]
+    D4["<b>04 · SHAP da MLP</b><br/>Jamily"]
+    E["<b>Avaliação</b><br/>Gustavo<br/>avaliar() com IC, cenário D"]
+    J["<b>Conclusões</b><br/>Júlia"]
+
+    D1 --> D2
+    D1 --> D3
+    D1 --> D3b
+    D2 -- "proxies.json" --> D3
+    D2 -- "proxies.json" --> D3b
+    D3 --> D4
+    D3 -- "scores" --> E
+    D3b -- "scores" --> E
+    E --> J
+    D4 --> J
+```
+
+| Quem | Parte | Status |
+|---|---|---|
+| Ana | dados, split e ficha do dataset | ✅ |
+| Ana | modelos de referência (Reg. Logística e LightGBM) | ✅ (branch `dados/modelos-scores`) |
+| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ⏳ depende do `avaliar()` |
+| Jamily | auditoria de proxies, valor informacional e SHAP da MLP | ✅ |
+| Bruno | MLP nos cenários A, B e C | ✅ |
+| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ⏳ |
+| Júlia | motivação, ligação com a Hellman, conclusões e ACSIncome | ⏳ |
+
+---
+
+## 5. Estrutura do repositório
+
+```
+auditoria-proxies-equidade/
+├── README.md                        ← você está aqui
+│
+├── data/                            ← o split oficial (não refazer)
+│   ├── treino.csv                   29 305 linhas
+│   ├── validacao.csv                 9 768 linhas
+│   ├── teste.csv                     9 769 linhas
+│   └── proxies.json                 colunas dos cenários B e C
+│
+├── notebooks/
+│   ├── 01_dados.ipynb               prepara os dados e gera o split          (Ana)
+│   ├── 02_auditoria_proxies.ipynb   descobre os proxies                      (Jamily)
+│   ├── 03_pipeline.ipynb            MLP nos cenários A, B e C                (Bruno)
+│   ├── 04_shap_mlp.ipynb            SHAP da MLP e valor informacional        (Jamily)
+│   ├── results.csv                  métricas da MLP por cenário e seed
+│   └── results_scores.csv           score de cada pessoa (com sex e race)
+│
+├── docs/
+│   ├── ficha_dataset.md             números de referência do dataset
+│   ├── auditoria_proxies.md         resultado completo da auditoria
+│   ├── shap_mlp.md                  SHAP da MLP explicado
+│   ├── shap_mlp.csv                 % do SHAP por variável (média das seeds)
+│   └── shap_mlp_seeds.csv           % do SHAP por variável e seed
+│
+└── figures/
+    ├── fig_classes.png              distribuição de Y
+    ├── fig_sexo.png                 renda por sexo
+    ├── fig_shap_sexo.png            o que revela o sexo           (slide 7)
+    ├── fig_shap_raca.png            o que revela a raça
+    ├── fig_curva_proxies.png        AUC conforme os proxies saem  (slide 8)
+    ├── fig_valor_informacional.png  de onde vem o custo           (slide 9)
+    └── fig_shap_mlp.png             em que a MLP se apoia         (slide 10)
+```
+
+---
+
+## 6. Dados
+
+**Adult Income** (censo dos EUA de 1994), via `fairlearn.datasets.fetch_adult`.
+
+| | |
+|---|---|
+| Pessoas | 48 842 |
+| Renda > 50 mil | 23,9% (mulheres 10,9%, homens 30,4%) |
+| Split | 60/20/20, estratificado por `y` e `sex`, seed 42 |
+| Removidas | `fnlwgt` e `education` (`education-num` já tem a mesma informação) |
+| Ausentes | viraram a categoria `"desconhecido"` |
+| Linhas repetidas | mantidas |
+
+Mais detalhes em [`docs/ficha_dataset.md`](docs/ficha_dataset.md).
+
+---
+
+## 7. Resultados até agora
+
+### Auditoria de proxies (Jamily)
+
+| O que medimos | Resultado |
+|---|---|
+| Sem a coluna `sex`, as outras variáveis ainda preveem o sexo? | sim: AUC **0,93** (0,5 = chute) |
+| E a raça? | AUC **0,77** |
+| Quais variáveis são proxies? | `relationship`, `marital-status`, `occupation` (sexo) e `native-country` (raça) |
+| Critério do corte | tirar a variável derruba o AUC do modelo auxiliar em 2 p.p. ou mais |
+| Sem os 4 proxies, o sexo ainda é previsto? | sim, com AUC **0,70** |
+
+### Valor informacional (Hellman, seção 5.3)
+
+Os proxies só valem por causa do sexo e da raça? Para testar, medimos quanto custa tirá-los com o sexo e a raça ainda no modelo.
+
+| Modelo | Custo com sexo e raça | Custo sem sexo e raça | Parte própria dos proxies |
+|---|---:|---:|---:|
+| LightGBM | 3,5 p.p. | 4,8 p.p. | **72%** |
+| MLP | 4,0 p.p. | 5,5 p.p. | **73%** |
+
+A maior parte do valor dos proxies é informação legítima, não sexo ou raça disfarçados.
+
+### SHAP da MLP
+
+| | Peso de sexo e raça | Peso dos proxies |
+|---|---:|---:|
+| A | 5,2% | 41,5% |
+| B | — | **44,5%** |
+| C | — | — |
+
+Sem sexo e raça, o peso dos proxies sobe nas 3 seeds: a informação passa para eles.
+
+### MLP (Bruno), AUC no teste
+
+| A | B | C |
+|---:|---:|---:|
+| 0,910 | 0,909 | 0,848 |
+
+Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2. O resultado oficial das hipóteses vem do `avaliar()`.
+
+---
+
+## 8. Divisão da apresentação
+
+30 minutos, seguindo a estrutura pedida: pergunta, motivação, metodologia, resultados e conclusões.
+
+```mermaid
+flowchart LR
+    P1["<b>0–3 min</b><br/>Pergunta e motivação<br/><i>Júlia</i>"]
+    P2["<b>3–9 min</b><br/>Dados e modelos<br/><i>Ana</i>"]
+    P3["<b>9–15 min</b><br/>MLP e cenários<br/><i>Bruno</i>"]
+    P4["<b>15–21 min</b><br/>Auditoria de proxies<br/><i>Jamily</i>"]
+    P5["<b>21–27 min</b><br/>Avaliação e resultados<br/><i>Gustavo</i>"]
+    P6["<b>27–30 min</b><br/>Conclusões<br/><i>Júlia</i>"]
+    P1 --> P2 --> P3 --> P4 --> P5 --> P6
+```
+
+| Tempo | Bloco | Quem | Slides |
+|---|---|---|---|
+| 0–3 min | Pergunta e motivação | Júlia | 1–4 |
+| 3–9 min | Dados e modelos comparados | Ana | 5 |
+| 9–15 min | A MLP e os cenários A–D | Bruno | 6 |
+| 15–21 min | Auditoria de proxies | Jamily | 7–10 |
+| 21–27 min | Avaliação e resultados | Gustavo (e Ana no slide 13) | 11–13 |
+| 27–30 min | Conclusões | Júlia | 14–15 |
+
+---
+
+## 9. Regras para todos
+
+- Todos leem os CSVs de `data/`. **Não refaça o split.**
 - A coluna `id` nunca entra no modelo.
-- `sex` e `race` entram no treino só no cenário A.
-- As colunas de X dos cenários B e C estão em `data/proxies.json` (`X_cenario_B` e `X_cenario_C`).
+- `sex` e `race` entram no treino **só no cenário A**.
+- A lista oficial das colunas dos cenários B e C está em `data/proxies.json`.
+- O limiar do cenário D é escolhido na **validação**, nunca no teste.
+- O teste é usado uma vez, no fim, para os números oficiais.
+- Os limites das hipóteses não mudam depois de ver os resultados.
 
-## Proxies (cenário C)
+---
 
-- Proxies: `relationship`, `marital-status`, `occupation` e `native-country`
-- X do cenário C: `age`, `workclass`, `education-num`, `capital-gain`, `capital-loss` e `hours-per-week`
-- Critério: uma variável vira proxy quando tirá-la derruba em pelo menos 2 p.p. o AUC de um modelo auxiliar que prevê o sexo ou a raça
-- Valor informacional (Hellman, 2025, seção 5.3): 72% do custo de tirar os proxies é informação própria deles, e não o sexo ou a raça disfarçados (73% com a MLP)
-- Detalhes e números em [`docs/auditoria_proxies.md`](docs/auditoria_proxies.md)
+## 10. Como rodar
 
-## Como rodar o notebook
+**No Colab:** abra o notebook e use "Executar tudo".
 
-No Colab, use "Executar tudo". O notebook salva os arquivos na pasta da sessão e
-baixa `01_dados.zip`. Ele não grava direto em `data/`, `docs/` ou
-`figures/`.
+- `01_dados.ipynb` baixa o dataset, gera o split e baixa `01_dados.zip`. Ele não grava direto em `data/`.
+- `02_auditoria_proxies.ipynb` pede o envio de `treino.csv` e `validacao.csv` e baixa `02_auditoria.zip`.
+- `03_pipeline.ipynb` e `04_shap_mlp.ipynb` leem `data/`.
 
-O `02_auditoria_proxies.ipynb` lê `treino.csv` e `validacao.csv`. No Colab, ele pede
-o envio desses dois arquivos e baixa `02_auditoria.zip`.
+**Localmente:** rode os notebooks de dentro da pasta `notebooks/`. Eles acham `../data` sozinhos.
 
-Os números do dataset e do split estão em [`docs/ficha_dataset.md`](docs/ficha_dataset.md).
+Pacotes: `pandas`, `scikit-learn`, `lightgbm`, `shap`, `matplotlib`, `fairlearn`.
+
+---
+
+## 11. Referências
+
+**Proxies e discriminação**
+- Hellman, D. *Algorithmic Fairness*. Stanford Encyclopedia of Philosophy, 2025. Seção 5: definições de proxy (5.2, ajuste estatístico; 5.3, valor informacional).
+- Prince, A.; Schwarcz, D. *Proxy Discrimination in the Age of Artificial Intelligence and Big Data*. Iowa Law Review, 2020.
+- Datta, A. et al. *Proxy Non-Discrimination in Data-Driven Systems*. 2017.
+
+**Métricas de equidade**
+- Hardt, M.; Price, E.; Srebro, N. *Equality of Opportunity in Supervised Learning*. NeurIPS, 2016. Base do cenário D.
+- Chouldechova, A. *Fair Prediction with Disparate Impact*. Big Data, 2017. Base da H3.
+- Kleinberg, J.; Mullainathan, S.; Raghavan, M. *Inherent Trade-Offs in the Fair Determination of Risk Scores*. ITCS, 2017. Base da H3.
+
+**Interpretação**
+- Lundberg, S.; Lee, S.-I. *A Unified Approach to Interpreting Model Predictions*. NeurIPS, 2017. Base do SHAP.
+
+**Dados**
+- Ding, F. et al. *Retiring Adult: New Datasets for Fair Machine Learning*. NeurIPS, 2021. Limitações do Adult e o ACSIncome como próximo passo.
