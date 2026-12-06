@@ -43,3 +43,15 @@ Entre parênteses, o menor e o maior valor entre as 3 seeds.
 
 - SHAP mostra associação, não causa
 - Calculado na validação, com uma amostra de 500 pessoas
+
+## Valor informacional com a MLP (Hellman, SEP 2025, seção 5.3)
+
+O mesmo teste do `02_auditoria_proxies.ipynb`, agora com a MLP (score médio das 3 seeds, IC 95% por bootstrap na validação):
+
+| custo de tirar os 4 proxies | p.p. de AUC |
+|---|---:|
+| com sexo e raça no modelo (A → A sem proxies) | 4.0 [3.6; 4.6] |
+| sem sexo e raça no modelo (B → C) | 5.5 [5.0; 6.1] |
+
+- 73% do custo é informação própria dos proxies (LightGBM: 72%)
+- A conclusão não depende do modelo: a maior parte do valor dos proxies não vem do sexo nem da raça

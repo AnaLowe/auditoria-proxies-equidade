@@ -30,6 +30,10 @@
     "sexo": 0.929,
     "raca": 0.767
   },
+  "auc_auxiliar_C": {
+    "sexo": 0.704,
+    "raca": 0.633
+  },
   "valor_informacional": {
     "custo_com_sexo_raca_pp": 3.47,
     "custo_sem_sexo_raca_pp": 4.81,
