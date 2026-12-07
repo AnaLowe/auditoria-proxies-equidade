@@ -142,11 +142,11 @@ auditoria-proxies-equidade/
 └── figures/
     ├── fig_classes.png              distribuição de Y
     ├── fig_sexo.png                 renda por sexo
-    ├── fig_shap_sexo.png            o que revela o sexo           (slide 7)
+    ├── fig_shap_sexo.png            o que revela o sexo           (slide 8)
     ├── fig_shap_raca.png            o que revela a raça
-    ├── fig_curva_proxies.png        AUC conforme os proxies saem  (slide 8)
-    ├── fig_valor_informacional.png  de onde vem o custo           (slide 9)
-    └── fig_shap_mlp.png             em que a MLP se apoia         (slide 10)
+    ├── fig_curva_proxies.png        AUC conforme os proxies saem  (slide 9)
+    ├── fig_valor_informacional.png  de onde vem o custo           (slide 10)
+    └── fig_shap_mlp.png             em que a MLP se apoia         (slide 11)
 ```
 
 ---
@@ -230,10 +230,10 @@ flowchart LR
 |---|---|---|---|
 | 0–3 min | Pergunta e motivação | Júlia | 1–4 |
 | 3–9 min | Dados e modelos comparados | Ana | 5 |
-| 9–15 min | A MLP e os cenários A–D | Bruno | 6 |
-| 15–21 min | Auditoria de proxies | Jamily | 7–10 |
-| 21–27 min | Avaliação e resultados | Gustavo (e Ana no slide 13) | 11–13 |
-| 27–30 min | Conclusões | Júlia | 14–15 |
+| 9–15 min | A MLP e os cenários A–D | Bruno | 6–7 |
+| 15–21 min | Auditoria de proxies | Jamily | 8–11 |
+| 21–27 min | Avaliação e resultados | Gustavo (e Ana no slide 14) | 12–14 |
+| 27–30 min | Conclusões | Júlia | 15–16 |
 
 ---
 
