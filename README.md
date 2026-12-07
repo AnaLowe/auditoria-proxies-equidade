@@ -232,7 +232,7 @@ flowchart LR
 | 3–9 min | Dados e modelos comparados | Ana | 5 |
 | 9–15 min | A MLP e os cenários A–D | Bruno | 6–7 |
 | 15–21 min | Auditoria de proxies | Jamily | 8–11 |
-| 21–27 min | Avaliação e resultados | Gustavo (e Ana no slide 14) | 12–14 |
+| 21–27 min | Avaliação e resultados | Gustavo | 12–14 |
 | 27–30 min | Conclusões | Júlia | 15–16 |
 
 ---
