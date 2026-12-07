@@ -217,8 +217,8 @@ Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2. O r
 
 ```mermaid
 flowchart LR
-    P1["<b>0–3 min</b><br/>Pergunta e motivação<br/><i>Júlia</i>"]
-    P2["<b>3–9 min</b><br/>Dados e modelos<br/><i>Ana</i>"]
+    P1["<b>0–2 min</b><br/>Pergunta e hipóteses<br/><i>Júlia</i>"]
+    P2["<b>2–9 min</b><br/>Motivação e dados<br/><i>Ana</i>"]
     P3["<b>9–15 min</b><br/>MLP e cenários<br/><i>Bruno</i>"]
     P4["<b>15–21 min</b><br/>Auditoria de proxies<br/><i>Jamily</i>"]
     P5["<b>21–27 min</b><br/>Avaliação e resultados<br/><i>Gustavo</i>"]
@@ -228,8 +228,8 @@ flowchart LR
 
 | Tempo | Bloco | Quem | Slides |
 |---|---|---|---|
-| 0–3 min | Pergunta e motivação | Júlia | 1–4 |
-| 3–9 min | Dados e modelos comparados | Ana | 5 |
+| 0–2 min | Pergunta e hipóteses | Júlia | 1–3 |
+| 2–9 min | Motivação, dados e modelos comparados | Ana | 4–5 |
 | 9–15 min | A MLP e os cenários A–D | Bruno | 6–7 |
 | 15–21 min | Auditoria de proxies | Jamily | 8–11 |
 | 21–27 min | Avaliação e resultados | Gustavo | 12–14 |
