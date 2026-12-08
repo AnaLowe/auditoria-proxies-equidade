@@ -104,10 +104,10 @@ flowchart TD
 |---|---|---|
 | Ana | dados, split e ficha do dataset | ✅ |
 | Ana | modelos de referência (Reg. Logística e LightGBM) | ✅ (branch `dados/modelos-scores`) |
-| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ⏳ depende do `avaliar()` |
+| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ✅ números no `05_avaliacao_equidade` (branch `avaliacao-equidade`) |
 | Jamily | auditoria de proxies, valor informacional e SHAP da MLP | ✅ |
 | Bruno | MLP nos cenários A, B e C | ✅ |
-| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ⏳ |
+| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ✅ branch `avaliacao-equidade` |
 | Júlia | motivação, ligação com a Hellman, conclusões e ACSIncome | ⏳ |
 
 ---
@@ -207,7 +207,19 @@ Sem sexo e raça, o peso dos proxies sobe nas 3 seeds: a informação passa para
 |---:|---:|---:|
 | 0,910 | 0,909 | 0,848 |
 
-Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2. O resultado oficial das hipóteses vem do `avaliar()`.
+Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2.
+
+### Hipóteses: resultado oficial (MLP, teste, IC 95% por bootstrap)
+
+Vem do `05_avaliacao_equidade` (Gustavo, branch `avaliacao-equidade`), com os critérios da seção 2 aplicados como foram fixados.
+
+| Hipótese | Sexo | Raça | Veredito |
+|---|---|---|---|
+| **H1** | ΔTPR de 0,080 (A) para 0,067 (B): queda de 16% (IC −2% a 48%) | ΔTPR de 0,057 para 0,038: queda de 33% | Confirmada para o sexo, rejeitada para a raça |
+| **H2** | ΔTPR cai só 12%; AUC perde 6,1 p.p.; ΔPPV vai a 0,27 | ΔTPR cai 40%; AUC perde 6,1 p.p. | Rejeitada nos dois |
+| **H3** | ΔTPR = 0,006 [−0,044; 0,056], mas o ΔFPR vai de 0,075 (B) para 0,067 (D) e o ΔPPV sobe só 0,035 | ΔTPR = 0,056; ΔFPR e ΔPPV quase não mudam | Rejeitada nos dois |
+
+**Leitura da H3.** O limiar por grupo zera o ΔTPR, e o FPR continua desigual, como o teorema da impossibilidade prevê. Mas essa diferença de FPR já existia no B: o ajuste não a fez subir 0,05, que era o critério. Por isso a H3 é rejeitada como foi escrita, sem contradizer o teorema.
 
 ---
 
