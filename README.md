@@ -48,7 +48,8 @@ Uma prática comum é tirar as colunas `sex` e `race` e chamar o modelo de justo
 | **H2** | Sem os proxies (C), o ΔTPR cai 50% ou mais, com custo de até 2 p.p. de AUC | ΔTPR e AUC de C contra os de B |
 | **H3** | Com limiar por grupo (D), ΔTPR ≈ 0, mas o ΔPPV ou o ΔFPR sobe 0,05 ou mais | ΔTPR, ΔPPV e ΔFPR de D contra os de B |
 
-A H3 vem do teorema da impossibilidade (Chouldechova; Kleinberg et al.). Quando as taxas-base são diferentes (30,4% dos homens e 10,9% das mulheres têm renda alta), igualar o TPR faz o ΔPPV ou o ΔFPR crescer.
+A H3 se inspira no teorema da impossibilidade (Chouldechova; Kleinberg et al.). Quando as taxas-base são diferentes (30,4% dos homens e 10,9% das mulheres têm renda alta), um modelo que erra não consegue deixar TPR, FPR e PPV iguais ao mesmo tempo: se o TPR fica igual, o PPV e o FPR não podem ficar os dois iguais. O teorema não diz que alguma diferença cresce em relação ao B, nem quanto. O limite de 0,05 é uma aposta empírica do grupo.
+**Como cada hipótese é julgada** (regra explicitada em 8/12, depois da auditoria; os limites são os mesmos): pelo IC 95%, não pela estimativa pontual. A hipótese é *sustentada* se o IC inteiro fica do lado dela, *contrariada* se fica do outro lado e *inconclusiva* se contém o limite. A H2 exige as duas condições, então basta uma ser contrariada. Na H3, "o IC do ΔTPR inclui 0" mostra que não se detectou diferença, mas não prova que ela é zero.
 
 ---
 
@@ -73,6 +74,8 @@ flowchart LR
 | **D** | as mesmas do B; muda só o limiar de decisão de cada grupo, que usa o sexo na hora da predição | 10 |
 
 As listas oficiais estão em [`data/proxies.json`](data/proxies.json) (`X_cenario_B` e `X_cenario_C`).
+
+**Nota sobre o D.** O plano de 4/12 previa "B + ThresholdOptimizer". O plano não chegou legível ao notebook 05, que usa um ajuste mais simples: o limiar dos homens fica em 0,5 e o das mulheres é escolhido na validação para igualar o TPR (em média 0,417 na MLP). A direção dos resultados não muda, mas o tamanho da subida do ΔPPV depende desse desenho.
 
 ---
 
@@ -104,10 +107,10 @@ flowchart TD
 |---|---|---|
 | Ana | dados, split e ficha do dataset | ✅ |
 | Ana | modelos de referência (Reg. Logística e LightGBM) | ✅ (branch `dados/modelos-scores`) |
-| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ✅ números no `05_avaliacao_equidade` (branch `avaliacao-equidade`) |
+| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ✅ números no `05_avaliacao_equidade` |
 | Jamily | auditoria de proxies, valor informacional e SHAP da MLP | ✅ |
 | Bruno | MLP nos cenários A, B e C | ✅ |
-| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ✅ branch `avaliacao-equidade` |
+| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ✅ no `main`; vereditos e figuras do notebook 05 em correção (ver seção 7) |
 | Júlia | motivação, ligação com a Hellman, conclusões e ACSIncome | ⏳ |
 
 ---
@@ -193,7 +196,7 @@ Os proxies só valem por causa do sexo e da raça? Para testar, medimos quanto c
 | LightGBM | 3,5 p.p. | 4,8 p.p. | **72%** |
 | MLP | 4,0 p.p. | 5,5 p.p. | **73%** |
 
-A maior parte do valor dos proxies é informação legítima, não sexo ou raça disfarçados.
+A maior parte do valor dos proxies é informação própria sobre a renda, não sexo ou raça disfarçados. Isso não a torna legítima: a ocupação, por exemplo, também carrega a segregação histórica de profissões por sexo (Hellman, seção 5.4).
 
 ### SHAP da MLP
 
@@ -213,17 +216,19 @@ Sem sexo e raça, o peso dos proxies sobe nas 3 seeds: a informação passa para
 
 Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2.
 
-### Hipóteses: resultado oficial (MLP, teste, IC 95% por bootstrap)
+### Hipóteses: resultado (MLP, teste, IC 95% por bootstrap)
 
-Vem do `05_avaliacao_equidade` (Gustavo, branch `avaliacao-equidade`), com os critérios da seção 2 aplicados como foram fixados.
+Os números vêm do `05_avaliacao_equidade` (Gustavo). Os vereditos foram revisados em 8/12 pela auditoria independente e pelo parecer de revisão, com a regra da seção 2: o notebook decidia cada hipótese pela estimativa pontual, e com o IC a H1 e a H3 ficam inconclusivas. O relatório gerado ([`docs/avaliacao_equidade.md`](docs/avaliacao_equidade.md)) ainda mostra os vereditos antigos, até o notebook ser corrigido.
 
-| Hipótese | Sexo | Raça | Veredito |
+| Hipótese | Sexo | Raça | Veredito (sexo / raça) |
 |---|---|---|---|
-| **H1** | ΔTPR de 0,080 (A) para 0,067 (B): queda de 16% (IC −2% a 48%) | ΔTPR de 0,057 para 0,038: queda de 33% | Confirmada para o sexo, rejeitada para a raça |
-| **H2** | ΔTPR cai só 12%; AUC perde 6,1 p.p.; ΔPPV vai a 0,27 | ΔTPR cai 40%; AUC perde 6,1 p.p. | Rejeitada nos dois |
-| **H3** | ΔTPR = 0,006 [−0,044; 0,056], mas o ΔFPR vai de 0,075 (B) para 0,067 (D) e o ΔPPV sobe só 0,035 | ΔTPR = 0,056; ΔFPR e ΔPPV quase não mudam | Rejeitada nos dois |
+| **H1** | ΔTPR de 0,080 (A) para 0,067 (B): queda de 16%, IC [−2%; 48%], que contém o limite de 20% | ΔTPR de 0,057 para 0,038: queda de 33%, IC [−252%; 91%] | Inconclusiva / inconclusiva |
+| **H2** | AUC perde 6,1 p.p., IC [5,5; 6,7], acima do limite de 2 p.p. A queda do ΔTPR (12%, IC [−182%; 80%]) é inconclusiva | AUC perde os mesmos 6,1 p.p. (o custo de AUC é um só para os dois atributos) | Contrariada / contrariada |
+| **H3** | ΔTPR do D = 0,006 [−0,044; 0,056]. O módulo do ΔPPV sobe 0,035 [−0,045; 0,052], IC que contém 0,05. O módulo do ΔFPR muda −0,008 [−0,011; −0,006] | A linha "D" de raça usa um limiar por raça: é outra política, exploratória | Inconclusiva / não avaliada (no D-raça, exploratório: contrariada) |
 
-**Leitura da H3.** O limiar por grupo zera o ΔTPR, e o FPR continua desigual, como o teorema da impossibilidade prevê. Mas essa diferença de FPR já existia no B: o ajuste não a fez subir 0,05, que era o critério. Por isso a H3 é rejeitada como foi escrita, sem contradizer o teorema.
+**Leitura da H3.** O limiar por grupo reduz o ΔTPR de 0,067 (B) para 0,006 (D), uma queda pareada de 0,061 [0,043; 0,081], sem perder AUC. Mas o IC do D conter zero não prova que o TPR ficou igual. O ΔPPV sobe com um IC que ainda inclui 0,05, e a diferença de FPR diminui. O teorema não prevê que alguma diferença cresça em relação ao B: ele só garante que, com o TPR igual, o PPV e o FPR não ficam os dois iguais. É isso que se vê: no D, o FPR dos homens continua cerca de 3 vezes o das mulheres.
+
+**O que se sustenta.** Sem sexo e raça (B), o ΔTPR continua positivo, 0,067 [0,016; 0,118], e o ΔFPR também, 0,075 [0,066; 0,085]. Tirar os proxies (C) custa mais de 2 p.p. de AUC nos três modelos (MLP 6,1; LR 7,6; LightGBM 5,2) e descalibra o modelo por grupo: a probabilidade média de renda alta prevista para as mulheres fica 6,4 p.p. acima da real, e a dos homens 4,8 p.p. abaixo, com IC que não inclui zero.
 
 ---
 
