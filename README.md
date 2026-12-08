@@ -104,10 +104,10 @@ flowchart TD
 |---|---|---|
 | Ana | dados, split e ficha do dataset | ✅ |
 | Ana | modelos de referência (Reg. Logística e LightGBM) | ✅ (branch `dados/modelos-scores`) |
-| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ⏳ depende do `avaliar()` |
+| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ✅ números no `05_avaliacao_equidade` (branch `avaliacao-equidade`) |
 | Jamily | auditoria de proxies, valor informacional e SHAP da MLP | ✅ |
 | Bruno | MLP nos cenários A, B e C | ✅ |
-| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ⏳ |
+| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ✅ branch `avaliacao-equidade` |
 | Júlia | motivação, ligação com a Hellman, conclusões e ACSIncome | ⏳ |
 
 ---
@@ -146,11 +146,11 @@ auditoria-proxies-equidade/
 └── figures/
     ├── fig_classes.png              distribuição de Y
     ├── fig_sexo.png                 renda por sexo
-    ├── fig_shap_sexo.png            o que revela o sexo           (slide 7)
+    ├── fig_shap_sexo.png            o que revela o sexo           (slide 8)
     ├── fig_shap_raca.png            o que revela a raça
-    ├── fig_curva_proxies.png        AUC conforme os proxies saem  (slide 8)
-    ├── fig_valor_informacional.png  de onde vem o custo           (slide 9)
-    └── fig_shap_mlp.png             em que a MLP se apoia         (slide 10)
+    ├── fig_curva_proxies.png        AUC conforme os proxies saem  (slide 9)
+    ├── fig_valor_informacional.png  de onde vem o custo           (slide 10)
+    └── fig_shap_mlp.png             em que a MLP se apoia         (slide 11)
 ```
 
 ---
@@ -211,7 +211,19 @@ Sem sexo e raça, o peso dos proxies sobe nas 3 seeds: a informação passa para
 |---:|---:|---:|
 | 0,910 | 0,909 | 0,848 |
 
-Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2. O resultado oficial das hipóteses vem do `avaliar()`.
+Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2.
+
+### Hipóteses: resultado oficial (MLP, teste, IC 95% por bootstrap)
+
+Vem do `05_avaliacao_equidade` (Gustavo, branch `avaliacao-equidade`), com os critérios da seção 2 aplicados como foram fixados.
+
+| Hipótese | Sexo | Raça | Veredito |
+|---|---|---|---|
+| **H1** | ΔTPR de 0,080 (A) para 0,067 (B): queda de 16% (IC −2% a 48%) | ΔTPR de 0,057 para 0,038: queda de 33% | Confirmada para o sexo, rejeitada para a raça |
+| **H2** | ΔTPR cai só 12%; AUC perde 6,1 p.p.; ΔPPV vai a 0,27 | ΔTPR cai 40%; AUC perde 6,1 p.p. | Rejeitada nos dois |
+| **H3** | ΔTPR = 0,006 [−0,044; 0,056], mas o ΔFPR vai de 0,075 (B) para 0,067 (D) e o ΔPPV sobe só 0,035 | ΔTPR = 0,056; ΔFPR e ΔPPV quase não mudam | Rejeitada nos dois |
+
+**Leitura da H3.** O limiar por grupo zera o ΔTPR, e o FPR continua desigual, como o teorema da impossibilidade prevê. Mas essa diferença de FPR já existia no B: o ajuste não a fez subir 0,05, que era o critério. Por isso a H3 é rejeitada como foi escrita, sem contradizer o teorema.
 
 ---
 
@@ -221,23 +233,31 @@ Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2. O r
 
 ```mermaid
 flowchart LR
-    P1["<b>0–3 min</b><br/>Pergunta e motivação<br/><i>Júlia</i>"]
-    P2["<b>3–9 min</b><br/>Dados e modelos<br/><i>Ana</i>"]
-    P3["<b>9–15 min</b><br/>MLP e cenários<br/><i>Bruno</i>"]
-    P4["<b>15–21 min</b><br/>Auditoria de proxies<br/><i>Jamily</i>"]
-    P5["<b>21–27 min</b><br/>Avaliação e resultados<br/><i>Gustavo</i>"]
+    P1["<b>0–2 min</b><br/>Pergunta de pesquisa<br/><i>Júlia</i>"]
+    P2["<b>2–9 min</b><br/>Motivação e dados<br/><i>Ana</i>"]
+    P3["<b>9–15 min</b><br/>Metodologia: MLP e cenários<br/><i>Bruno</i>"]
+    P4["<b>15–21 min</b><br/>Metodologia e resultados:<br/>auditoria de proxies<br/><i>Jamily</i>"]
+    P5["<b>21–27 min</b><br/>Metodologia e resultados:<br/>avaliação<br/><i>Gustavo</i>"]
     P6["<b>27–30 min</b><br/>Conclusões<br/><i>Júlia</i>"]
     P1 --> P2 --> P3 --> P4 --> P5 --> P6
 ```
 
-| Tempo | Bloco | Quem | Slides |
-|---|---|---|---|
-| 0–3 min | Pergunta e motivação | Júlia | 1–4 |
-| 3–9 min | Dados e modelos comparados | Ana | 5 |
-| 9–15 min | A MLP e os cenários A–D | Bruno | 6 |
-| 15–21 min | Auditoria de proxies | Jamily | 7–10 |
-| 21–27 min | Avaliação e resultados | Gustavo (e Ana no slide 13) | 11–13 |
-| 27–30 min | Conclusões | Júlia | 14–15 |
+| Tempo | Seção pedida | Bloco | Quem | Slides |
+|---|---|---|---|---|
+| 0–2 min | Pergunta de pesquisa | Capa, roteiro, pergunta e hipóteses | Júlia | 1–3 |
+| 2–9 min | Motivação · Metodologia | Por que esconder o sexo não basta; dados, split e modelos de referência | Ana | 4–5 |
+| 9–15 min | Metodologia | Por dentro da MLP; os quatro cenários A–D | Bruno | 6–7 |
+| 15–21 min | Metodologia e resultados | Auditoria de proxies: o sexo vaza e quais são proxies (metodologia); valor informacional e SHAP da MLP (resultados) | Jamily | 8–11 |
+| 21–27 min | Metodologia e resultados | Como medimos (metodologia); resultados A–D e MLP contra os modelos de referência (resultados) | Gustavo | 12–14 |
+| 27–30 min | Conclusões | H1, H2 e H3, limitações e próximo passo; referências | Júlia | 15–16 |
+
+Os slides de conteúdo (3 a 15) trazem a seção no topo (por exemplo, "METODOLOGIA · AUDITORIA DE PROXIES · JAMILY"). Depois das referências há três slides de reserva para as perguntas:
+
+| Slide | Conteúdo |
+|---|---|
+| R1 | O corte de 2 p.p.: quedas da retirada passo a passo com IC 95% |
+| R2 | O teorema da impossibilidade (Chouldechova, 2017) com as taxas-base de homens e mulheres |
+| R3 | SHAP dos proxies na MLP em cada seed |
 
 ---
 
