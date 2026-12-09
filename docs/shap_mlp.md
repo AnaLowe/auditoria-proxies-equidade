@@ -55,3 +55,5 @@ O mesmo teste do `02_auditoria_proxies.ipynb`, agora com a MLP (score médio das
 
 - 73% do custo é informação própria dos proxies (LightGBM: 72%)
 - A conclusão não depende do modelo: a maior parte do valor dos proxies não vem do sexo nem da raça
+- Estes números são da validação. O custo oficial do cenário C (6,1 p.p. de AUC) é da MLP no teste, no `05_avaliacao_equidade.ipynb`; a diferença para os 5,5 p.p. vem da partição
+- Informação própria não quer dizer legítima: pela seção 5.4 da Hellman (concepção explicativa), a ocupação também prevê a renda por causa da segregação histórica de profissões por sexo. Manter ou tirar um proxy é uma escolha normativa

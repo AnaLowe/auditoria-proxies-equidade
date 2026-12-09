@@ -59,6 +59,8 @@ P é proxy de T, por esse critério, se P prevê a renda só por causa da correl
 - 72% do custo é informação própria dos proxies; 28% é o que o sexo e a raça repõem
 - IC 95% por bootstrap na validação (200 reamostragens)
 - Com a MLP o resultado é o mesmo: 73% (ver `04_shap_mlp.ipynb` e `docs/shap_mlp.md`)
+- Estes números são do LightGBM na validação. O custo oficial do cenário C (6,1 p.p. de AUC) é da MLP no teste, no `05_avaliacao_equidade.ipynb`
+- Informação própria não quer dizer legítima: pela seção 5.4 da Hellman (concepção explicativa), a ocupação também prevê a renda por causa da segregação histórica de profissões por sexo. Manter ou tirar um proxy é uma escolha normativa
 
 ## Limitações
 - SHAP mostra associação, não causa
