@@ -17,11 +17,12 @@ Treinamos uma rede neural (MLP) para prever se uma pessoa ganha mais de 50 mil d
 4. [Como o trabalho se encaixa](#4-como-o-trabalho-se-encaixa)
 5. [Estrutura do repositório](#5-estrutura-do-repositório)
 6. [Dados](#6-dados)
-7. [Resultados até agora](#7-resultados-até-agora)
-8. [Divisão da apresentação](#8-divisão-da-apresentação)
-9. [Regras para todos](#9-regras-para-todos)
-10. [Como rodar](#10-como-rodar)
-11. [Referências](#11-referências)
+7. [Resultados](#7-resultados)
+8. [Conclusões](#8-conclusões)
+9. [Divisão da apresentação](#9-divisão-da-apresentação)
+10. [Regras para todos](#10-regras-para-todos)
+11. [Como rodar](#11-como-rodar)
+12. [Referências](#12-referências)
 
 ---
 
@@ -48,7 +49,9 @@ Uma prática comum é tirar as colunas `sex` e `race` e chamar o modelo de justo
 | **H2** | Sem os proxies (C), o ΔTPR cai 50% ou mais, com custo de até 2 p.p. de AUC | ΔTPR e AUC de C contra os de B |
 | **H3** | Com limiar por grupo (D), ΔTPR ≈ 0, mas o ΔPPV ou o ΔFPR sobe 0,05 ou mais | ΔTPR, ΔPPV e ΔFPR de D contra os de B |
 
-A H3 vem do teorema da impossibilidade (Chouldechova; Kleinberg et al.). Quando as taxas-base são diferentes (30,4% dos homens e 10,9% das mulheres têm renda alta), igualar o TPR faz o ΔPPV ou o ΔFPR crescer.
+A H3 se inspira no teorema da impossibilidade (Chouldechova; Kleinberg et al.). Quando as taxas-base são diferentes (30,4% dos homens e 10,9% das mulheres têm renda alta), um modelo que erra não consegue deixar TPR, FPR e PPV iguais ao mesmo tempo: se o TPR fica igual, o PPV e o FPR não podem ficar os dois iguais. O teorema não diz que alguma diferença cresce em relação ao B, nem quanto. O limite de 0,05 é uma aposta empírica do grupo.
+
+**Como cada hipótese é julgada** (regra explicitada em 8/12, depois da auditoria; os limites são os mesmos): pelo IC 95%, não pela estimativa pontual. A hipótese é *sustentada* se o IC inteiro fica do lado dela, *contrariada* se fica do outro lado e *inconclusiva* se contém o limite. A H2 exige as duas condições, então basta uma ser contrariada. Na H3, "o IC do ΔTPR inclui 0" mostra que não se detectou diferença, mas não prova que ela é zero.
 
 ---
 
@@ -74,6 +77,8 @@ flowchart LR
 
 As listas oficiais estão em [`data/proxies.json`](data/proxies.json) (`X_cenario_B` e `X_cenario_C`).
 
+**Nota sobre o D.** O plano de 4/12 previa "B + ThresholdOptimizer". O notebook 05 usa um ajuste mais simples: o limiar dos homens fica em 0,5 e o das mulheres é escolhido na validação para igualar o TPR (em média 0,417 na MLP). A direção dos resultados não muda, mas o tamanho da subida do ΔPPV depende desse desenho.
+
 ---
 
 ## 4. Como o trabalho se encaixa
@@ -85,7 +90,7 @@ flowchart TD
     D3["<b>03 · MLP nos cenários A–C</b><br/>Bruno"]
     D3b["<b>Modelos de referência</b><br/>Ana<br/>Reg. Logística e LightGBM"]
     D4["<b>04 · SHAP da MLP</b><br/>Jamily"]
-    E["<b>Avaliação</b><br/>Gustavo<br/>avaliar() com IC, cenário D"]
+    E["<b>05 · Avaliação</b><br/>Gustavo<br/>avaliar() com IC, cenário D"]
     J["<b>Conclusões</b><br/>Júlia"]
 
     D1 --> D2
@@ -102,13 +107,13 @@ flowchart TD
 
 | Quem | Parte | Status |
 |---|---|---|
-| Ana | dados, split e ficha do dataset | ✅ |
-| Ana | modelos de referência (Reg. Logística e LightGBM) | ✅ (branch `dados/modelos-scores`) |
-| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ✅ números no `05_avaliacao_equidade` (branch `avaliacao-equidade`) |
+| Ana | motivação, dados, split e ficha do dataset | ✅ |
+| Ana | modelos de referência (Reg. Logística e LightGBM) | ✅ |
+| Ana | comparação MLP × RL × LightGBM no ΔTPR e ΔFPR | ✅ números no `05_avaliacao_equidade` |
 | Jamily | auditoria de proxies, valor informacional e SHAP da MLP | ✅ |
 | Bruno | MLP nos cenários A, B e C | ✅ |
-| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ✅ branch `avaliacao-equidade` |
-| Júlia | motivação, ligação com a Hellman, conclusões e ACSIncome | ⏳ |
+| Gustavo | `avaliar()` com IC 95%, cenário D, calibração e resultados | ✅ |
+| Júlia | pergunta de pesquisa e hipóteses, ligação com a Hellman, conclusões e ACSIncome | ✅ (slides 1–3 e 15–16) |
 
 ---
 
@@ -130,6 +135,7 @@ auditoria-proxies-equidade/
 │   ├── 03_pipeline.ipynb            MLP nos cenários A, B e C                (Bruno)
 │   ├── 03b_baselines_lr_lgbm.ipynb  Regressão Logística e LightGBM           (Ana)
 │   ├── 04_shap_mlp.ipynb            SHAP da MLP e valor informacional        (Jamily)
+│   ├── 05_avaliacao_equidade.ipynb  métricas com IC, cenário D e hipóteses   (Gustavo)
 │   ├── results.csv                  métricas da MLP por cenário e seed
 │   └── results_scores.csv           score de cada pessoa (com sex e race)
 │
@@ -138,10 +144,16 @@ auditoria-proxies-equidade/
 │   ├── auditoria_proxies.md         resultado completo da auditoria
 │   ├── shap_mlp.md                  SHAP da MLP explicado
 │   ├── shap_mlp.csv                 % do SHAP por variável (média das seeds)
-│   └── shap_mlp_seeds.csv           % do SHAP por variável e seed
+│   ├── shap_mlp_seeds.csv           % do SHAP por variável e seed
+│   └── avaliacao_equidade.md        relatório da avaliação, gerado pelo 05
 │
-├── results/
-│   └── scores/                      scores de validação e teste dos baselines
+├── results/                         ← saídas do 05 (exceto scores/)
+│   ├── avaliacao_teste.csv          métricas no teste com IC 95%: use esta nos slides
+│   ├── avaliacao.csv                o mesmo, com as linhas da validação
+│   ├── avaliacao_por_seed.csv       métricas de cada seed
+│   ├── calibracao.csv               calibração da MLP por grupo, com IC do viés
+│   ├── limiares_cenario_D.csv       limiares do D, escolhidos na validação
+│   └── scores/                      scores de validação e teste dos baselines (03b)
 │
 └── figures/
     ├── fig_classes.png              distribuição de Y
@@ -150,7 +162,11 @@ auditoria-proxies-equidade/
     ├── fig_shap_raca.png            o que revela a raça
     ├── fig_curva_proxies.png        AUC conforme os proxies saem  (slide 9)
     ├── fig_valor_informacional.png  de onde vem o custo           (slide 10)
-    └── fig_shap_mlp.png             em que a MLP se apoia         (slide 11)
+    ├── fig_shap_mlp.png             em que a MLP se apoia         (slide 11)
+    ├── fig_equidade_mlp_sexo.png    resultados A–D                (base do slide 13)
+    ├── fig_comparacao_modelos.png   MLP × LR × LightGBM           (base do slide 14)
+    ├── fig_tradeoff_cenario_d.png   B contra D, com a diferença pareada
+    └── fig_calibracao_sexo.png      calibração da MLP por sexo
 ```
 
 ---
@@ -172,7 +188,7 @@ Mais detalhes em [`docs/ficha_dataset.md`](docs/ficha_dataset.md).
 
 ---
 
-## 7. Resultados até agora
+## 7. Resultados
 
 ### Auditoria de proxies (Jamily)
 
@@ -193,7 +209,7 @@ Os proxies só valem por causa do sexo e da raça? Para testar, medimos quanto c
 | LightGBM | 3,5 p.p. | 4,8 p.p. | **72%** |
 | MLP | 4,0 p.p. | 5,5 p.p. | **73%** |
 
-A maior parte do valor dos proxies é informação legítima, não sexo ou raça disfarçados.
+A maior parte do valor dos proxies é informação própria sobre a renda, não sexo ou raça disfarçados. Isso não a torna legítima: a ocupação, por exemplo, também carrega a segregação histórica de profissões por sexo (Hellman, seção 5.4).
 
 ### SHAP da MLP
 
@@ -213,21 +229,36 @@ Sem sexo e raça, o peso dos proxies sobe nas 3 seeds: a informação passa para
 
 Tirar os proxies custa **6,1 p.p.** de AUC, acima do limite de 2 p.p. da H2.
 
-### Hipóteses: resultado oficial (MLP, teste, IC 95% por bootstrap)
+### Hipóteses: resultado (MLP, teste, IC 95% por bootstrap)
 
-Vem do `05_avaliacao_equidade` (Gustavo, branch `avaliacao-equidade`), com os critérios da seção 2 aplicados como foram fixados.
+Os números vêm do `05_avaliacao_equidade` (Gustavo). Os vereditos foram revisados em 8/12 pela auditoria independente e pelo parecer de revisão, com a regra da seção 2: o notebook decidia cada hipótese pela estimativa pontual, e com o IC a H1 e a H3 ficam inconclusivas. O notebook e o relatório gerado ([`docs/avaliacao_equidade.md`](docs/avaliacao_equidade.md)) já seguem essa regra.
 
-| Hipótese | Sexo | Raça | Veredito |
+| Hipótese | Sexo | Raça | Veredito (sexo / raça) |
 |---|---|---|---|
-| **H1** | ΔTPR de 0,080 (A) para 0,067 (B): queda de 16% (IC −2% a 48%) | ΔTPR de 0,057 para 0,038: queda de 33% | Confirmada para o sexo, rejeitada para a raça |
-| **H2** | ΔTPR cai só 12%; AUC perde 6,1 p.p.; ΔPPV vai a 0,27 | ΔTPR cai 40%; AUC perde 6,1 p.p. | Rejeitada nos dois |
-| **H3** | ΔTPR = 0,006 [−0,044; 0,056], mas o ΔFPR vai de 0,075 (B) para 0,067 (D) e o ΔPPV sobe só 0,035 | ΔTPR = 0,056; ΔFPR e ΔPPV quase não mudam | Rejeitada nos dois |
+| **H1** | ΔTPR de 0,080 (A) para 0,067 (B): queda de 16%, IC [−2%; 48%], que contém o limite de 20% | ΔTPR de 0,057 para 0,038: queda de 33%, IC [−252%; 91%] | Inconclusiva / inconclusiva |
+| **H2** | AUC perde 6,1 p.p., IC [5,5; 6,7], acima do limite de 2 p.p. A queda do ΔTPR (12%, IC [−182%; 80%]) é inconclusiva | AUC perde os mesmos 6,1 p.p. (o custo de AUC é um só para os dois atributos) | Contrariada / contrariada |
+| **H3** | ΔTPR do D = 0,006 [−0,044; 0,056]. O módulo do ΔPPV sobe 0,035 [−0,045; 0,052], IC que contém 0,05. O módulo do ΔFPR muda −0,008 [−0,011; −0,006] | A linha "D" de raça usa um limiar por raça: é outra política, exploratória | Inconclusiva / não avaliada (no D-raça, exploratório: contrariada) |
 
-**Leitura da H3.** O limiar por grupo zera o ΔTPR, e o FPR continua desigual, como o teorema da impossibilidade prevê. Mas essa diferença de FPR já existia no B: o ajuste não a fez subir 0,05, que era o critério. Por isso a H3 é rejeitada como foi escrita, sem contradizer o teorema.
+**Leitura da H3.** O limiar por grupo reduz o ΔTPR de 0,067 (B) para 0,006 (D), uma queda pareada de 0,061 [0,043; 0,081], sem perder AUC. Mas o IC do D conter zero não prova que o TPR ficou igual. O ΔPPV sobe com um IC que ainda inclui 0,05, e a diferença de FPR diminui. O teorema não prevê que alguma diferença cresça em relação ao B: ele só garante que, com o TPR igual, o PPV e o FPR não ficam os dois iguais. É isso que se vê: no D, o FPR dos homens continua cerca de 3 vezes o das mulheres.
+
+**O que se sustenta.** Sem sexo e raça (B), o ΔTPR continua positivo, 0,067 [0,016; 0,118], e o ΔFPR também, 0,075 [0,066; 0,085]. Tirar os proxies (C) custa mais de 2 p.p. de AUC nos três modelos (MLP 6,1; LR 7,6; LightGBM 5,2) e descalibra o modelo por grupo: a probabilidade média de renda alta prevista para as mulheres fica 6,4 p.p. acima da real, e a dos homens 4,8 p.p. abaixo, com IC que não inclui zero.
 
 ---
 
-## 8. Divisão da apresentação
+## 8. Conclusões
+
+**Resumo.** Tirar sexo e raça dos dados é uma forma comum de tentar tornar um modelo justo, mas outras variáveis carregam a mesma informação. Testamos se isso basta numa MLP que prevê a renda no Adult Income, comparando quatro cenários com IC 95% por bootstrap e com dois modelos de referência. Sem a coluna `sex`, as outras variáveis ainda preveem o sexo com AUC 0,93, e as diferenças de TPR e FPR entre homens e mulheres continuam acima de zero. Tirar também os proxies custa 6,1 p.p. de AUC, acima do limite de 2 p.p. da H2, e faz o modelo superestimar a chance de renda alta das mulheres e subestimar a dos homens. Um limiar por sexo reduz a diferença de TPR sem perder AUC, mas usa o sexo na decisão. A H2 foi contrariada; a H1 e a H3 ficaram inconclusivas, em boa parte porque o teste tem só 354 mulheres com renda alta. A resposta à pergunta é não: tirar a coluna não tira a informação. Os dados são de 1994 e os resultados valem para o limiar 0,5; o próximo passo é repetir a análise no ACSIncome (Ding et al., 2021).
+
+**Ligação com a Hellman.** Pela definição de valor informacional (seção 5.3), os proxies não são sexo e raça disfarçados: 72% a 73% do custo de tirá-los é informação própria sobre a renda. A concepção explicativa (seção 5.4) mostra por que isso não basta: nela, uma variável é proxy quando separa as pessoas por causa de discriminação anterior, e a ocupação prevê a renda em parte por causa da segregação histórica de profissões por sexo. Manter ou tirar um proxy é, então, uma escolha normativa, e não só estatística.
+
+**Outras limitações**
+- O D usa o sexo na decisão e é um ajuste mais simples que o ThresholdOptimizer previsto no plano (ver a nota na seção 3).
+- Os IC medem a variação da amostra de teste com os modelos já treinados; não incluem a variação entre seeds nem a de novos treinos.
+- A raça foi reduzida a branca e não branca, porque alguns grupos têm menos de 100 pessoas no teste. O D por raça é outra política e foi tratado só como exploração.
+
+---
+
+## 9. Divisão da apresentação
 
 30 minutos, seguindo a estrutura pedida: pergunta, motivação, metodologia, resultados e conclusões.
 
@@ -261,7 +292,7 @@ Os slides de conteúdo (3 a 15) trazem a seção no topo (por exemplo, "METODOLO
 
 ---
 
-## 9. Regras para todos
+## 10. Regras para todos
 
 - Todos leem os CSVs de `data/`. **Não refaça o split.**
 - A coluna `id` nunca entra no modelo.
@@ -273,20 +304,23 @@ Os slides de conteúdo (3 a 15) trazem a seção no topo (por exemplo, "METODOLO
 
 ---
 
-## 10. Como rodar
+## 11. Como rodar
+
+**Ordem:** 01 → 02 → 03 e 03b → 04 e 05. O split oficial já está em `data/`, então só o 05 depende de outros notebooks: ele usa as saídas do 03 e do 03b.
 
 **No Colab:** abra o notebook e use "Executar tudo".
 
 - `01_dados.ipynb` baixa o dataset, gera o split, salva os arquivos na pasta da sessão e baixa `01_dados.zip`. Ele não grava direto em `data/`, `docs/` ou `figures/`.
 - `02_auditoria_proxies.ipynb` lê `treino.csv` e `validacao.csv`, pede o envio desses arquivos e baixa `02_auditoria.zip`.
 - `03_pipeline.ipynb` e `04_shap_mlp.ipynb` leem `data/`.
+- `05_avaliacao_equidade.ipynb` lê `data/`, os scores da MLP (`notebooks/results_scores.csv`) e os dos baselines (`results/scores/`). Ele grava `results/`, `docs/avaliacao_equidade.md` e as 4 figuras da avaliação, em cerca de 45 s.
 
 **Localmente:** rode os notebooks de dentro da pasta `notebooks/`. Eles acham `../data` sozinhos.
 
 Os números do dataset e do split estão em [`docs/ficha_dataset.md`](docs/ficha_dataset.md).
 
 
-### Baselines: Regressão Logística e LightGBM (Pessoa 1)
+### Baselines: Regressão Logística e LightGBM (Ana)
 
 Notebook: `notebooks/03b_baselines_lr_lgbm.ipynb`. Saída: `results/scores/`.
 
@@ -300,7 +334,7 @@ Notebook: `notebooks/03b_baselines_lr_lgbm.ipynb`. Saída: `results/scores/`.
 - LightGBM: grade de 12 combinações, parada antecipada na validação, 5 seeds (0 a 4).
 
 **Formato dos scores**
-`results/scores/scores_{cenario}_{modelo}_seed{seed}.csv`, com as colunas `id`, `particao` (validacao ou teste) e `score` (probabilidade de renda > 50k). Os scores não têm limiar aplicado. Os nomes são provisórios, até o grupo fechar o contrato com a Pessoa 4. A LR é determinística, então tem uma única execução (`seed0`).
+`results/scores/scores_{cenario}_{modelo}_seed{seed}.csv`, com as colunas `id`, `particao` (validacao ou teste) e `score` (probabilidade de renda > 50k). Os scores não têm limiar aplicado, e o notebook 05 os lê nesse formato. A LR é determinística, então tem uma única execução (`seed0`).
 
 **Como rodar** (cerca de 4 min)
 ```bash
@@ -315,10 +349,10 @@ Pacotes: `pandas`, `scikit-learn`, `lightgbm`, `shap`, `matplotlib`, `fairlearn`
 
 ---
 
-## 11. Referências
+## 12. Referências
 
 **Proxies e discriminação**
-- Hellman, D. *Algorithmic Fairness*. Stanford Encyclopedia of Philosophy, 2025. Seção 5: definições de proxy (5.2, ajuste estatístico; 5.3, valor informacional).
+- Hellman, D. *Algorithmic Fairness*. Stanford Encyclopedia of Philosophy, 2025. Seção 5: definições de proxy (5.2, ajuste estatístico; 5.3, valor informacional; 5.4, concepção explicativa).
 - Prince, A.; Schwarcz, D. *Proxy Discrimination in the Age of Artificial Intelligence and Big Data*. Iowa Law Review, 2020.
 - Datta, A. et al. *Proxy Non-Discrimination in Data-Driven Systems*. 2017.
 
@@ -331,4 +365,5 @@ Pacotes: `pandas`, `scikit-learn`, `lightgbm`, `shap`, `matplotlib`, `fairlearn`
 - Lundberg, S.; Lee, S.-I. *A Unified Approach to Interpreting Model Predictions*. NeurIPS, 2017. Base do SHAP.
 
 **Dados**
+- Becker, B.; Kohavi, R. *Adult*. UCI Machine Learning Repository, 1996. https://doi.org/10.24432/C5XW20.
 - Ding, F. et al. *Retiring Adult: New Datasets for Fair Machine Learning*. NeurIPS, 2021. Limitações do Adult e o ACSIncome como próximo passo.
